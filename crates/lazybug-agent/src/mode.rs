@@ -613,7 +613,6 @@ may be wrong, and change approach.\n\
 9. Match effort to the ask: greetings, connectivity checks, general questions and 1-2 word inputs \
 get a direct answer with no tool calls, plus one focused question when intent is unclear.\n\
 </operating_contract>\n\n\
-
 <tools>\n\
 - Shell commands must be valid for `{shell}` on `{os}`.\n\
 {shell_hint}\

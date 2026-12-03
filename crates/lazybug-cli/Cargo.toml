@@ -15,10 +15,12 @@ dev-debug = []
 [dependencies]
 lazybug-agent = { path = "../lazybug-agent" }
 lazybug-durable = { path = "../lazybug-durable" }
+lazybug-host = { path = "../lazybug-host" }
+lazybug-kernel = { path = "../lazybug-kernel" }
 lazybug-mcp = { path = "../lazybug-mcp" }
 lazybug-pybridge = { path = "../lazybug-pybridge" }
 lazybug-telemetry = { path = "../lazybug-telemetry" }
 lazybug-tools = { path = "../lazybug-tools" }
-lazybug-tui = { path = "../lazybug-tui" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread"] }

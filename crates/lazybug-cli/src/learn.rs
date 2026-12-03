@@ -540,8 +540,8 @@ mod tests {
             .expect("exact model key should resolve");
         let lookup_us = t0.elapsed().as_micros();
 
-        let base_prompt = lazybug_tui::build_system_prompt(
-            lazybug_tui::AgentMode::Normal,
+        let base_prompt = lazybug_agent::build_system_prompt(
+            lazybug_agent::AgentMode::Normal,
             "powershell",
             "C:/repo",
             "C:/repo",
@@ -549,7 +549,7 @@ mod tests {
             "",
         );
         let mut adjusted_prompt = base_prompt.clone();
-        lazybug_tui::append_model_profile(
+        lazybug_agent::append_model_profile(
             &mut adjusted_prompt,
             "vibe/mistral-large-4-0",
             &fetched,

@@ -179,12 +179,21 @@ pub(crate) fn format_cwd() -> String {
 }
 
 
-pub(crate) fn settings_file() -> PathBuf {
+pub(crate) fn lazybug_home() -> PathBuf {
+    if let Ok(dir) = std::env::var("LAZYBUG_HOME")
+        && !dir.trim().is_empty()
+    {
+        return PathBuf::from(dir);
+    }
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    home.join(".lazybug").join("settings.json")
+    home.join(".lazybug")
+}
+
+pub(crate) fn settings_file() -> PathBuf {
+    lazybug_home().join("settings.json")
 }
 
 pub(crate) fn project_settings_file() -> PathBuf {
@@ -498,11 +507,7 @@ pub(crate) fn scan_workspace_files(root: &Path, cap: usize) -> Vec<String> {
 }
 
 pub(crate) fn sessions_dir() -> PathBuf {
-    let home = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."));
-    home.join(".lazybug").join("sessions")
+    lazybug_home().join("sessions")
 }
 
 pub(crate) fn open_session_with_opts(opts: &crate::cli::CliOptions) -> SessionStore {
@@ -668,7 +673,7 @@ pub(crate) fn resolve_initial_model_offline_from_cache(
     (provider, fallback.to_string())
 }
 
-pub(crate) fn discover_modes() -> Vec<lazybug_tui::ModeSpec> {
+pub(crate) fn discover_modes() -> Vec<lazybug_agent::ModeSpec> {
     let mut dirs = Vec::new();
     if let Some(base) = settings_file().parent() {
         dirs.push(base.join("modes"));
@@ -688,8 +693,8 @@ pub(crate) fn discover_modes() -> Vec<lazybug_tui::ModeSpec> {
     discover_modes_from_dirs(&dirs)
 }
 
-pub(crate) fn discover_modes_from_dirs(dirs: &[PathBuf]) -> Vec<lazybug_tui::ModeSpec> {
-    let mut specs = lazybug_tui::ModeSpec::builtins();
+pub(crate) fn discover_modes_from_dirs(dirs: &[PathBuf]) -> Vec<lazybug_agent::ModeSpec> {
+    let mut specs = lazybug_agent::ModeSpec::builtins();
     for dir in dirs {
         let Ok(entries) = fs::read_dir(dir) else {
             continue;
@@ -706,7 +711,7 @@ pub(crate) fn discover_modes_from_dirs(dirs: &[PathBuf]) -> Vec<lazybug_tui::Mod
             let Ok(raw) = fs::read_to_string(&path) else {
                 continue;
             };
-            let parsed = lazybug_tui::parse_mode_markdown(stem, &raw);
+            let parsed = lazybug_agent::parse_mode_markdown(stem, &raw);
             if let Some(existing) = specs
                 .iter_mut()
                 .find(|m| m.id.eq_ignore_ascii_case(&parsed.id))
@@ -721,7 +726,7 @@ pub(crate) fn discover_modes_from_dirs(dirs: &[PathBuf]) -> Vec<lazybug_tui::Mod
 }
 
 pub(crate) fn subagent_personas_from_modes(
-    specs: &[lazybug_tui::ModeSpec],
+    specs: &[lazybug_agent::ModeSpec],
 ) -> Vec<lazybug_agent::SubagentPersona> {
     specs
         .iter()
@@ -789,7 +794,7 @@ mod pinned_tools_tests {
         assert_eq!(plan.body, "Project body.");
 
         let rev = specs.iter().find(|m| m.id == "reviewer").unwrap();
-        assert_eq!(rev.scope, lazybug_tui::ModeScope::Subagent);
+        assert_eq!(rev.scope, lazybug_agent::ModeScope::Subagent);
         assert!(!rev.can_write);
 
         let personas = super::subagent_personas_from_modes(&specs);

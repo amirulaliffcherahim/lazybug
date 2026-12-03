@@ -44,6 +44,7 @@ from lazybug.providers import (
     refresh_model_catalogs,
     save_api_key,
     stream,
+    supported_thinking_levels,
 )
 
 THINKING_LEVELS = frozenset({"off", "minimal", "low", "medium", "high", "xhigh", "max"})
@@ -87,6 +88,7 @@ def resolve_model_ref(pattern: str, *, default_provider: str = "vibe") -> dict[s
 def _serialize_model(model: Any) -> dict[str, Any]:
     data = asdict(model)
     data["default_thinking"] = default_thinking_for_model(model)
+    data["thinking_levels"] = list(supported_thinking_levels(model))
     return data
 
 

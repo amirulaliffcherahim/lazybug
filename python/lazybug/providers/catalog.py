@@ -676,6 +676,33 @@ def default_thinking_for_model(model: ModelSpec) -> str:
     return "medium"
 
 
+_THINKING_LADDER: tuple[str, ...] = tuple(
+    "off" if level == "none" else level for level in _EFFORT_LADDER
+)
+
+
+def supported_thinking_levels(model: ModelSpec) -> tuple[str, ...]:
+    """Thinking levels this model actually honors, in ladder order.
+
+    Empty capability data falls back to the whole ladder; providers clamp the rest.
+    """
+    if not model.reasoning:
+        return ("off",)
+    mid = model.id.lower()
+    supported: set[str] = set()
+    for cap in MODEL_REASONING_CAPABILITIES:
+        if fnmatch.fnmatchcase(mid, cap.pattern):
+            supported.update("off" if level in {"none", "off"} else level for level in cap.supported)
+            break
+    else:
+        supported.update(
+            "off" if level in {"none", "off"} else level for level in model.thinking_level_map
+        )
+    if not supported:
+        return _THINKING_LADDER
+    return tuple(level for level in _THINKING_LADDER if level in supported)
+
+
 def default_model_id(provider: ProviderId) -> str:
     """The model to start with: whatever the provider recommends, else its first entry.
 

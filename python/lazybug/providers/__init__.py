@@ -28,6 +28,7 @@ from lazybug.providers.catalog import (
     get_providers,
     list_models,
     refresh_model_catalogs,
+    supported_thinking_levels,
 )
 from lazybug.providers.deepseek import DeepSeekProvider
 from lazybug.providers.types import (
@@ -129,4 +130,5 @@ __all__ = [
     "save_api_key",
     "save_oidc_tokens",
     "stream",
+    "supported_thinking_levels",
 ]

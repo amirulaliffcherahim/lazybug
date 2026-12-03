@@ -95,6 +95,9 @@ pub struct ModelSpec {
     pub exhausted: bool,
     #[serde(default = "default_medium_thinking")]
     pub default_thinking: String,
+    /// Levels this model honors; empty means "show the full ladder".
+    #[serde(default)]
+    pub thinking_levels: Vec<String>,
 }
 
 fn default_medium_thinking() -> String {

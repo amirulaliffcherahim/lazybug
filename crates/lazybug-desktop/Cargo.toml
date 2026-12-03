@@ -1,0 +1,16 @@
+[package]
+name = "lazybug-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lazybug-desktop"
+path = "src/main.rs"
+
+[dependencies]
+lazybug-host = { path = "../lazybug-host" }
+serde_json = { workspace = true }
+tao = "0.34"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+wry = "0.53"

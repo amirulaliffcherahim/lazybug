@@ -1,10 +1,12 @@
-use lazybug_agent::{AgentConfig, AgentEvent, ApprovalChoice, run_turn_loop_cancellable};
+use lazybug_agent::{
+    AgentConfig, AgentEvent, AgentMode, ApprovalChoice, append_model_profile, build_system_prompt,
+    run_turn_loop_cancellable,
+};
 use lazybug_durable::SessionStore;
 use lazybug_mcp::McpManager;
 use lazybug_pybridge::{ProviderPort, PythonBridge};
 use lazybug_telemetry::TelemetryRecorder;
 use lazybug_tools::TodoStore;
-use lazybug_tui::{AgentMode, build_system_prompt};
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
 
@@ -139,7 +141,7 @@ pub(crate) fn run_rpc_mode(
                     }
                 };
                 if let Some(n) = &note {
-                    lazybug_tui::append_model_profile(&mut sys, &model_key, n);
+                    append_model_profile(&mut sys, &model_key, n);
                 }
                 let cfg = AgentConfig {
                     provider: provider.clone(),

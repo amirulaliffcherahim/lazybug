@@ -1,11 +1,18 @@
 pub mod compact;
 pub mod compress;
+pub mod export;
+pub mod mode;
 pub mod overflow;
 pub mod verification;
 pub mod workflows;
 
 pub use compact::{CutPlan, DEFAULT_KEEP_RECENT_TOKENS, DEFAULT_RESERVE_TOKENS};
 pub use compress::{CompressionStats, OutputStore, compress_tool_output};
+pub use export::{ExportMeta, export_entries_html, export_entries_markdown, format_tokens};
+pub use mode::{
+    ALL_MODES, ALL_SHELLS, AgentMode, ModeScope, ModeSpec, ModeWorkflow, append_model_profile,
+    build_system_prompt, build_system_prompt_for_spec, parse_mode_markdown,
+};
 pub use overflow::{estimate_tokens, is_context_overflow, is_context_overflow_text};
 pub use verification::{NUDGE_MESSAGE, VerificationGate};
 pub use workflows::{ProofOutcome, ProofState, evaluate_proof_reply};

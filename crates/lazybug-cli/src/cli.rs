@@ -26,6 +26,11 @@ pub(crate) struct CliOptions {
     pub system_prompt_extra: Option<String>,
     pub offline: bool,
     pub trust_override: Option<bool>,
+    pub host: Option<String>,
+    pub port: Option<u16>,
+    pub no_open: bool,
+    pub web_dist: Option<String>,
+    pub dump_config: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,13 +44,18 @@ pub(crate) enum CliAction {
 }
 
 pub(crate) fn help_text() -> &'static str {
-    "lazybug — Modular Rust Pi harness + Python provider/policy/extension engine
+    "lazybug — Rust App Harness (DeepSeek Harness architecture) + Python provider/policy/extension backbone
 
 USAGE:
-  lazybug [OPTIONS] [--] [@files...] [prompt...]
-  lazybug <login|auth|mcp|config|usage|install|remove|list|update> [OPTIONS]
+  lazybug [web] [OPTIONS]            Launch local Web App Harness (default: http://127.0.0.1:3080)
+  lazybug -p [OPTIONS] [prompt...]   Run one-shot headless prompt and exit
+  lazybug <subcommand> [OPTIONS]
 
 SUBCOMMANDS:
+  web [--host H] [--port P] [--no-open] [--web-dist DIR]
+                               Start the Rust HTTP/WS App Harness & open the Web UI
+  mode [list|dump]             List modes (= profiles) or dump resolved mode+plugin composition
+  plugin [list]                List registered Rust plugins & Python extensions
   login [--provider ...]       Authenticate provider (OIDC / OAuth / API key)
   auth                         Print JSON auth status for all providers
   mcp list                     List configured MCP servers and status
@@ -57,18 +67,23 @@ SUBCOMMANDS:
   remove <name>                Remove an installed extension
   list                         List installed extensions
   update [--release|--tag <v>|--local|--from <bin>]
-                               Hot-swap lazybug from GitHub release or local build (works while running)
+                               Hot-swap lazybug from GitHub release or local build
   doctor                       Run local environment, auth, MCP & config health check
 
 OPTIONS:
   -h, --help                   Show this help and exit
   -V, --version                Show version and exit
+      --host <addr>            Web server bind host (default: 127.0.0.1)
+      --port <port>            Web server bind port (default: 3080, 0 = OS-assigned)
+      --no-open                Do not open browser automatically on launch
+      --web-dist <dir>         Override static Web UI dist directory
+      --dump-config            Print resolved Mode + Plugin composition JSON and exit
   -p, --print                  Run one-shot prompt and exit
-      --mode <text|json|rpc>   Select output/protocol interface
+      --mode <text|json|rpc>   Select headless output/protocol interface
       --provider <name>        Provider (vibe | deepseek | agy)
       --model <spec>           Model (id or provider/id[:thinking])
       --thinking <level>       off | minimal | low | medium | high | xhigh | max
-      --agent-mode <mode>      normal | plan | ask | rea | cyber
+      --agent-mode <mode>      Mode (= profile): normal | plan | ask | rea | cyber | <custom>
       --tools <csv>            Comma-separated tool allowlist (e.g. read,grep,ls)
       --yolo, --auto-approve   Auto-approve non-blocked tools
   -c, --continue               Continue latest session
@@ -83,9 +98,7 @@ OPTIONS:
   -e, --extension <path>       Load an extra Python extension file for this run
       --no-extensions          Start without loading any extensions/plugins
       --system-prompt <text>   Append custom system prompt instructions for this run
-      --offline                Skip startup live catalog/usage network requests
-      --approve                Trust project .lazybug resources for this run
-      --no-approve             Skip project .lazybug resources for this run"
+      --offline                Skip startup live catalog/usage network requests"
 }
 
 pub(crate) fn parse_cli_args(args: &[String]) -> CliAction {
@@ -96,9 +109,11 @@ pub(crate) fn parse_cli_args(args: &[String]) -> CliAction {
         return CliAction::Version;
     }
     if let Some(first) = args.first().map(String::as_str)
-        && (matches!(
+        && matches!(
             first,
-            "login"
+            "mode"
+                | "plugin"
+                | "login"
                 | "auth"
                 | "mcp"
                 | "config"
@@ -109,10 +124,16 @@ pub(crate) fn parse_cli_args(args: &[String]) -> CliAction {
                 | "list"
                 | "update"
                 | "doctor"
-        ) || (cfg!(feature = "dev-debug") && first == "tui-probe"))
+        )
     {
         return CliAction::Subcommand(first.to_string(), args[1..].to_vec());
     }
+
+    let args_slice = if args.first().map(String::as_str) == Some("web") {
+        &args[1..]
+    } else {
+        args
+    };
 
     let mut opts = CliOptions {
         provider: None,
@@ -137,10 +158,16 @@ pub(crate) fn parse_cli_args(args: &[String]) -> CliAction {
         system_prompt_extra: None,
         offline: false,
         trust_override: None,
+        host: None,
+        port: None,
+        no_open: false,
+        web_dist: None,
+        dump_config: false,
     };
     let mut positional: Vec<String> = Vec::new();
     let mut i = 0;
     let mut stop_flags = false;
+    let args = args_slice;
 
     while i < args.len() {
         let a = &args[i];
@@ -193,6 +220,31 @@ pub(crate) fn parse_cli_args(args: &[String]) -> CliAction {
                 "--approve" => {
                     opts.trust_override = Some(true);
                     i += 1;
+                    continue;
+                }
+                "--no-open" => {
+                    opts.no_open = true;
+                    i += 1;
+                    continue;
+                }
+                "--dump-config" => {
+                    opts.dump_config = true;
+                    i += 1;
+                    continue;
+                }
+                "--host" if i + 1 < args.len() => {
+                    opts.host = Some(args[i + 1].clone());
+                    i += 2;
+                    continue;
+                }
+                "--port" if i + 1 < args.len() => {
+                    opts.port = args[i + 1].parse::<u16>().ok();
+                    i += 2;
+                    continue;
+                }
+                "--web-dist" if i + 1 < args.len() => {
+                    opts.web_dist = Some(args[i + 1].clone());
+                    i += 2;
                     continue;
                 }
                 "--no-approve" => {
